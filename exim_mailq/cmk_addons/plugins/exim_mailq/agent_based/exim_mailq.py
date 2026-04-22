@@ -105,6 +105,16 @@ def discover_exim_mailq(section) -> DiscoveryResult:
     yield Service()
 
 
+def _fixed_levels(levels):
+    if levels is None:
+        return None
+
+    if isinstance(levels, tuple) and len(levels) == 2 and isinstance(levels[0], str):
+        return levels
+
+    return ("fixed", levels)
+
+
 def check_exim_mailq(params: Mapping[str, Any], section) -> CheckResult:
     if "length" not in section:
         yield Result(
@@ -116,13 +126,14 @@ def check_exim_mailq(params: Mapping[str, Any], section) -> CheckResult:
     for metric, value in section.items():
         spec = _METRIC_SPECS[metric]
         levels = params.get(metric)
+        fixed_levels = _fixed_levels(levels)
 
         yield from check_levels(
             value,
             metric_name=f"exim_mailq_{metric}",
             label=spec[0],
-            levels_lower=levels if spec[3] and levels != (0, 0) else None,
-            levels_upper=levels if spec[4] and levels != (0, 0) else None,
+            levels_lower=fixed_levels if spec[3] and levels != (0, 0) else None,
+            levels_upper=fixed_levels if spec[4] and levels != (0, 0) else None,
             render_func=spec[1],
             notice_only=spec[2],
             boundaries=(0, None),
